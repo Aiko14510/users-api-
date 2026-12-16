@@ -26,7 +26,9 @@ import { LocalDiskStorage } from './storage/local-disk.storage.js';
 import { S3Storage } from './storage/s3.storage.js';
 
 function createStorage(uploads) {
-  if (uploads.driver === 's3') return new S3Storage(config.s3);
+  if (uploads.driver === 's3') {
+    return new S3Storage(config.s3);
+  }
 
   return new LocalDiskStorage({
     dir: uploads.localDir,
@@ -55,20 +57,29 @@ export function createContainer(overrides = {}) {
       verify: overrides.verifyPassword,
     });
 
-  const tokenService = new TokenService(
-    refreshTokensRepository,
-    { ...config.auth, ...overrides.auth },
-  );
+  const tokenService =
+    overrides.tokenService ??
+    new TokenService(
+      refreshTokensRepository,
+      redis,
+      { ...config.auth, ...overrides.auth },
+    );
 
-  const authService = new AuthService(usersService, tokenService);
+  const authService =
+    new AuthService(usersService, tokenService);
 
   const githubClient = new GithubOAuthClient(
     { ...config.github, ...overrides.github },
     { fetch: overrides.fetch },
   );
 
-  const uploads = { ...config.uploads, ...overrides.uploads };
-  const storage = overrides.storage ?? createStorage(uploads);
+  const uploads = {
+    ...config.uploads,
+    ...overrides.uploads,
+  };
+
+  const storage =
+    overrides.storage ?? createStorage(uploads);
 
   const avatarService = new AvatarService(
     usersService,
@@ -77,7 +88,10 @@ export function createContainer(overrides = {}) {
     { maxBytes: uploads.maxBytes },
   );
 
-  const security = { ...config.security, ...overrides.security };
+  const security = {
+    ...config.security,
+    ...overrides.security,
+  };
 
   return {
     pool,
