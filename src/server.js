@@ -8,10 +8,8 @@ import { bootstrapAdmin } from './data/bootstrap-admin.js';
 
 const container = createContainer();
 
-// Apply database migrations before starting the API.
 await migrate(container.pool);
 
-// Create the first admin if configured.
 await bootstrapAdmin(container.usersService, config.admin);
 
 const app = createApp(container);
@@ -32,6 +30,7 @@ let shuttingDown = false;
 
 async function shutdown(signal) {
   if (shuttingDown) return;
+
   shuttingDown = true;
 
   console.log(`${signal} received — shutting down`);
@@ -40,9 +39,15 @@ async function shutdown(signal) {
     try {
       await container.pool.end();
       console.log('Database pool closed');
+
+      if (container.redis) {
+        await container.redis.quit();
+        console.log('Redis connection closed');
+      }
+
       process.exit(0);
     } catch (error) {
-      console.error('Error closing database pool:', error);
+      console.error('Error during shutdown:', error);
       process.exit(1);
     }
   });
