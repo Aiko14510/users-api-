@@ -1,6 +1,7 @@
 
 import { config } from './config/env.js';
 import { createPool } from './db/pool.js';
+import { createRedis } from './redis.js';
 import { AuthController } from './controllers/auth.controller.js';
 import { AvatarController } from './controllers/avatar.controller.js';
 import { UsersController } from './controllers/users.controller.js';
@@ -26,6 +27,7 @@ import { S3Storage } from './storage/s3.storage.js';
 
 function createStorage(uploads) {
   if (uploads.driver === 's3') return new S3Storage(config.s3);
+
   return new LocalDiskStorage({
     dir: uploads.localDir,
     publicBaseUrl: uploads.publicBaseUrl,
@@ -35,11 +37,16 @@ function createStorage(uploads) {
 export function createContainer(overrides = {}) {
   const pool = overrides.pool ?? createPool();
 
+  const redis =
+    overrides.redis ??
+    (overrides.refreshTokensRepository ? null : createRedis());
+
   const usersRepository =
     overrides.usersRepository ?? new UsersRepository(pool);
 
   const refreshTokensRepository =
-    overrides.refreshTokensRepository ?? new RefreshTokensRepository();
+    overrides.refreshTokensRepository ??
+    new RefreshTokensRepository(redis);
 
   const usersService =
     overrides.usersService ??
@@ -74,6 +81,7 @@ export function createContainer(overrides = {}) {
 
   return {
     pool,
+    redis,
     usersRepository,
     refreshTokensRepository,
     usersService,

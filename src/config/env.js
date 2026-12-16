@@ -1,4 +1,15 @@
+
 import 'dotenv/config';
+
+const required = (name) => {
+  const value = process.env[name];
+
+  if (!value) {
+    throw new Error(`${name} is required`);
+  }
+
+  return value;
+};
 
 const toInt = (value, fallback) => {
   const n = Number.parseInt(value, 10);
@@ -13,7 +24,7 @@ if (jwtSecret.length < 32) {
 
 export const env = {
   databaseUrl: process.env.DATABASE_URL,
-  redisUrl: process.env.REDIS_URL ?? 'redis://127.0.0.1:6379',
+  redisUrl: required('REDIS_URL'),
   port: toInt(process.env.PORT, 3000),
   host: process.env.HOST ?? '127.0.0.1',
 };
